@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Дневник класса</title>
+  <style>
+    :root {
+      --bg:#f4f6fb; --surface:#fff; --surface-2:#eef2ff;
+      --ink:#202944; --muted:#78839b; --line:#e8ecf4;
+      --blue:#4267df; --red-bg:#fff0ef; --red:#be4545;
+      --shadow:0 8px 26px rgba(35,51,85,.07);
+    }
+    [data-theme="dark"] {
+      --bg:#131722; --surface:#1d2432; --surface-2:#29334a;
+      --ink:#ecf0fa; --muted:#a3aec3; --line:#313b4d;
+      --blue:#7894ff; --red-bg:#412a30; --red:#ffaaaa;
+      --shadow:0 8px 26px rgba(0,0,0,.18);
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 Arial,sans-serif; transition:background .2s,color .2s; }
+    button,input,select { font:inherit; }
+    button { cursor:pointer; }
+    .topbar { min-height:68px; background:var(--surface); border-bottom:1px solid var(--line); padding:12px max(20px,calc((100% - 1160px)/2)); display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .logo { color:var(--blue); font-size:21px; font-weight:800; }
+    .top-actions { display:flex; align-items:center; gap:8px; }
+    .user-label { color:var(--muted); font-size:14px; }
+    .layout { max-width:1160px; margin:24px auto; padding:0 18px; display:grid; grid-template-columns:210px minmax(0,1fr); gap:20px; animation:fadeUp .35s ease both; }
+    .sidebar,.card,.auth-card { background:var(--surface); border:1px solid var(--line); border-radius:15px; box-shadow:var(--shadow); }
+    .sidebar { padding:12px; align-self:start; }
+    .nav-button { width:100%; display:block; text-align:left; margin:3px 0; padding:10px 12px; border:0; border-radius:9px; background:transparent; color:var(--ink); transition:background .2s,transform .2s; }
+    .nav-button:hover,.nav-button.active { background:var(--surface-2); }
+    .nav-button:hover { transform:translateX(2px); }
+    .nav-button.active { color:var(--blue); font-weight:700; }
+    .content { min-width:0; }
+    .page { display:none; animation:fadeUp .25s ease both; }
+    .page.active { display:block; }
+    h1 { margin:0 0 5px; font-size:27px; }
+    h2 { margin:0 0 15px; font-size:19px; }
+    .muted,.small { color:var(--muted); }
+    .small { font-size:13px; }
+    .page-intro { margin:0 0 20px; color:var(--muted); }
+    .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+    .card { padding:19px; }
+    .wide { grid-column:1/-1; }
+    .form { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 13px; }
+    .form input,.form select { flex:1; min-width:120px; }
+    input,select,textarea { width:100%; min-width:0; padding:10px 11px; border:1px solid var(--line); border-radius:9px; color:var(--ink); background:var(--surface); outline:none; }
+    input:focus,select:focus,textarea:focus { border-color:var(--blue); }
+    button.primary,.form button,.auth-submit { padding:10px 14px; border:0; border-radius:9px; background:var(--blue); color:#fff; font-weight:700; transition:transform .15s,filter .15s; }
+    button.primary:hover,.form button:hover,.auth-submit:hover { filter:brightness(1.07); transform:translateY(-1px); }
+    button.secondary { padding:9px 12px; border:1px solid var(--line); border-radius:9px; background:var(--surface); color:var(--ink); }
+    button.remove { padding:7px 10px; border:0; border-radius:8px; background:var(--red-bg); color:var(--red); }
+    .item { display:flex; align-items:center; gap:10px; padding:12px 0; border-top:1px solid var(--line); animation:fadeUp .2s ease both; }
+    .item-main { flex:1; min-width:0; }
+    .item-title { font-weight:700; overflow-wrap:anywhere; }
+    .empty { color:var(--muted); padding:8px 0 12px; }
+    .average { display:inline-block; margin:0 0 12px; padding:7px 11px; border-radius:20px; background:var(--surface-2); color:var(--blue); font-weight:700; }
+    .language-select { width:auto; padding:8px; }
+    .auth-screen { position:fixed; inset:0; z-index:10; display:grid; place-items:center; padding:20px; background:var(--bg); animation:fadeIn .3s ease both; }
+    .auth-card { width:min(100%,420px); padding:28px; animation:fadeUp .35s ease both; }
+    .auth-card h1 { margin-top:12px; }
+    .auth-card p { margin:0 0 20px; color:var(--muted); }
+    .auth-card input { margin:7px 0; }
+    .auth-submit { width:100%; margin-top:10px; }
+    .auth-switch { margin-top:16px; text-align:center; color:var(--muted); }
+    .text-button { border:0; background:none; color:var(--blue); font-weight:700; padding:4px; }
+    .auth-error { min-height:20px; color:var(--red); font-size:13px; margin-top:8px; }
+    .chat-box { height:330px; overflow-y:auto; padding:12px; margin-bottom:12px; border:1px solid var(--line); border-radius:11px; background:var(--bg); }
+    .message { max-width:85%; padding:10px 12px; margin:8px 0; border-radius:12px; white-space:pre-wrap; overflow-wrap:anywhere; animation:fadeUp .2s ease both; }
+    .message.bot { background:var(--surface-2); }
+    .message.user { margin-left:auto; background:var(--blue); color:white; }
+    .chat-form { display:flex; gap:8px; }
+    .chat-form input { flex:1; }
+    .setting-row { display:flex; align-items:center; justify-content:space-between; gap:15px; padding:13px 0; border-top:1px solid var(--line); }
+    .notice { margin-top:14px; padding:11px 13px; border-radius:10px; background:var(--surface-2); color:var(--muted); font-size:13px; }
+    [hidden] { display:none!important; }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+    @media(max-width:760px) {
+      .layout { grid-template-columns:1fr; margin-top:16px; }
+      .sidebar { display:flex; gap:5px; overflow-x:auto; }
+      .nav-button { width:auto; min-width:max-content; }
+      .grid { grid-template-columns:1fr; }
+      .wide { grid-column:auto; }
+      .topbar { padding:12px 16px; }
+    }
+    @media(max-width:520px) {
+      .card,.auth-card { padding:16px; }
+      .form input,.form select { flex-basis:100%; }
+      .user-label { display:none; }
+      .logo { font-size:18px; }
+      .top-actions { gap:5px; }
+      .top-actions button,.language-select { padding:7px; font-size:12px; }
+    }
+    @media(prefers-reduced-motion:reduce) {
+      *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; }
+    }
+  </style>
+</head>
+<body>
+  <section class="auth-screen" id="authScreen">
+    <form class="auth-card" id="authForm">
+      <div class="logo" data-i18n="appName">Дневник класса</div>
+      <h1 id="authTitle">Вход</h1>
+      <p id="authSubtitle">Войди в свой профиль</p>
+      <input id="authName" data-placeholder="studentName" placeholder="Имя ученика" maxlength="50" autocomplete="name" hidden>
+      <input id="authEmail" type="email" data-placeholder="email" placeholder="Электронная почта" autocomplete="email" required>
+      <input id="authPassword" type="password" data-placeholder="password" placeholder="Пароль" minlength="4" autocomplete="current-password" required>
+      <button class="auth-submit" id="authSubmit">Войти</button>
+      <div class="auth-error" id="authError" aria-live="polite"></div>
+      <div class="auth-switch">
+        <span id="authSwitchText">Нет аккаунта?</span>
+        <button type="button" class="text-button" id="authSwitch">Зарегистрироваться</button>
+      </div>
+      <div class="notice" data-i18n="demoAuth">Демонстрационный вход: аккаунт хранится в этом браузере.</div>
+    </form>
+  </section>
+
+  <header class="topbar">
+    <div class="logo" data-i18n="appName">Дневник класса</div>
+    <div class="top-actions">
+      <span class="user-label" id="userLabel"></span>
+      <select class="language-select" id="languageSelect" aria-label="Language">
+        <option value="ru">Русский</option>
+        <option value="en">English</option>
+        <option value="uz">O‘zbekcha</option>
+      </select>
+      <button class="secondary" id="themeButton" type="button">Тёмная тема</button>
+      <button class="secondary" id="logoutButton" type="button">Выйти</button>
+    </div>
+  </header>
+
+  <div class="layout" id="app" hidden>
+    <nav class="sidebar" aria-label="Навигация">
+      <button class="nav-button active" data-page="dashboard" data-i18n="home">Главная</button>
+      <button class="nav-button" data-page="schedulePage" data-i18n="schedule">Расписание</button>
+      <button class="nav-button" data-page="gradesPage" data-i18n="grades">Оценки</button>
+      <button class="nav-button" data-page="attendancePage" data-i18n="attendance">Посещаемость</button>
+      <button class="nav-button" data-page="assistantPage" data-i18n="assistant">ИИ-помощник</button>
+      <button class="nav-button" data-page="settingsPage" data-i18n="settings">Настройки</button>
+    </nav>
+
+    <main class="content">
+      <section class="page active" id="dashboard">
+        <h1 data-i18n="home">Главная</h1>
+        <p class="page-intro" data-i18n="intro">Расписание, оценки и посещаемость в одном месте.</p>
+        <div class="grid">
+          <div class="card"><h2 data-i18n="nextLessons">Ближайшие уроки</h2><div id="nextLessons"></div></div>
+          <div class="card">
+            <h2 data-i18n="progress">Мой прогресс</h2>
+            <div class="average" id="dashboardAverage"></div>
+            <div class="small" id="dashboardAttendance"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="schedulePage">
+        <h1 data-i18n="schedule">Расписание</h1>
+        <p class="page-intro" data-i18n="scheduleIntro">Добавляй уроки, время и кабинет.</p>
+        <div class="card">
+          <form class="form" id="scheduleForm">
+            <select id="lessonDay" required>
+              <option value="" data-i18n="day">День недели</option>
+              <option value="Понедельник" data-day="0">Понедельник</option>
+              <option value="Вторник" data-day="1">Вторник</option>
+              <option value="Среда" data-day="2">Среда</option>
+              <option value="Четверг" data-day="3">Четверг</option>
+              <option value="Пятница" data-day="4">Пятница</option>
+              <option value="Суббота" data-day="5">Суббота</option>
+            </select>
+            <input id="lessonTime" type="time" required aria-label="Время">
+            <input id="lessonSubject" data-placeholder="subject" placeholder="Предмет" maxlength="50" required>
+            <input id="lessonRoom" data-placeholder="room" placeholder="Кабинет" maxlength="20">
+            <button data-i18n="add">Добавить</button>
+          </form>
+          <div id="schedule"></div>
+        </div>
+      </section>
+
+      <section class="page" id="gradesPage">
+        <h1 data-i18n="grades">Оценки</h1>
+        <p class="page-intro" data-i18n="gradesIntro">Добавляй оценки и следи за средним баллом.</p>
+        <div class="card">
+          <form class="form" id="gradeForm">
+            <input id="gradeSubject" data-placeholder="subject" placeholder="Предмет" maxlength="50" required>
+            <input id="gradeValue" type="number" min="1" max="5" data-placeholder="grade" placeholder="Оценка 1–5" required>
+            <input id="gradeNote" data-placeholder="note" placeholder="Тема или комментарий" maxlength="70">
+            <button data-i18n="add">Добавить</button>
+          </form>
+          <div id="average" class="average"></div>
+          <div id="grades"></div>
+        </div>
+      </section>
+
+      <section class="page" id="attendancePage">
+        <h1 data-i18n="attendance">Посещаемость</h1>
+        <p class="page-intro" data-i18n="attendanceIntro">Добавляй записи о посещении уроков.</p>
+        <div class="card">
+          <form class="form" id="attendanceForm">
+            <input id="attendanceStudent" data-placeholder="studentName" placeholder="Имя ученика" maxlength="60" required>
+            <input id="attendanceDate" type="date" required aria-label="Дата">
+            <select id="attendanceStatus" required>
+              <option value="" data-i18n="status">Статус</option>
+              <option value="Присутствовал" data-status="present">Присутствовал</option>
+              <option value="Опоздал" data-status="late">Опоздал</option>
+              <option value="Отсутствовал" data-status="absent">Отсутствовал</option>
+            </select>
+            <button data-i18n="addRecord">Добавить запись</button>
+          </form>
+          <div id="attendance"></div>
+        </div>
+      </section>
+
+      <section class="page" id="assistantPage">
+        <h1 data-i18n="assistant">ИИ-помощник</h1>
+        <p class="page-intro" data-i18n="assistantIntro">Задай вопрос по учёбе или попроси объяснить тему.</p>
+        <div class="card">
+          <div class="chat-box" id="chatBox" aria-live="polite"></div>
+          <form class="chat-form" id="chatForm">
+            <input id="chatInput" data-placeholder="askQuestion" placeholder="Напиши вопрос..." maxlength="500" required>
+            <button class="primary" data-i18n="send">Отправить</button>
+          </form>
+          <div class="notice" data-i18n="aiNotice">Это демонстрационный помощник с готовыми ответами. Для настоящего ИИ нужен сервер.</div>
+        </div>
+      </section>
+
+      <section class="page" id="settingsPage">
+        <h1 data-i18n="settings">Настройки</h1>
+        <p class="page-intro" data-i18n="settingsIntro">Настрой профиль и вид дневника.</p>
+        <div class="card">
+          <form id="profileForm">
+            <label class="small" for="profileName" data-i18n="studentNameLabel">Имя ученика</label>
+            <div class="form" style="margin-top:6px">
+              <input id="profileName" maxlength="50" required>
+              <button data-i18n="saveName">Сохранить имя</button>
+            </div>
+          </form>
+          <div class="setting-row">
+            <span data-i18n="theme">Тема оформления</span>
+            <button class="secondary" id="settingsThemeButton" type="button" data-i18n="switchTheme">Переключить тему</button>
+          </div>
+          <div class="notice" data-i18n="localNotice">Данные аккаунта и дневника хранятся в этом браузере и не синхронизируются между устройствами.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+
+    const words = {
+      ru: {
+        appName:"Дневник класса", home:"Главная", schedule:"Расписание", grades:"Оценки",
+        attendance:"Посещаемость", assistant:"ИИ-помощник", settings:"Настройки",
+        intro:"Расписание, оценки и посещаемость в одном месте.", nextLessons:"Ближайшие уроки",
+        progress:"Мой прогресс", scheduleIntro:"Добавляй уроки, время и кабинет.",
+        gradesIntro:"Добавляй оценки и следи за средним баллом.",
+        attendanceIntro:"Добавляй записи о посещении уроков.",
+        assistantIntro:"Задай вопрос по учёбе или попроси объяснить тему.",
+        settingsIntro:"Настрой профиль и вид дневника.", day:"День недели", subject:"Предмет",
+        room:"Кабинет", grade:"Оценка 1–5", note:"Тема или комментарий",
+        add:"Добавить", addRecord:"Добавить запись", status:"Статус",
+        present:"Присутствовал", late:"Опоздал", absent:"Отсутствовал",
+        studentName:"Имя ученика", email:"Электронная почта", password:"Пароль",
+        askQuestion:"Напиши вопрос...", send:"Отправить", theme:"Тема оформления",
+        switchTheme:"Переключить тему", themeDark:"Тёмная тема", themeLight:"Светлая тема",
+        logout:"Выйти", saveName:"Сохранить имя", studentNameLabel:"Имя ученика",
+        localNotice:"Данные аккаунта и дневника хранятся в этом браузере и не синхронизируются между устройствами.",
+        aiNotice:"Это демонстрационный помощник с готовыми ответами. Для настоящего ИИ нужен сервер.",
+        demoAuth:"Демонстрационный вход: аккаунт хранится в этом браузере.",
+        login:"Вход", register:"Регистрация", loginSubtitle:"Войди в свой профиль",
+        registerSubtitle:"Создай профиль ученика", loginButton:"Войти",
+        registerButton:"Зарегистрироваться", noAccount:"Нет аккаунта?",
+        hasAccount:"Уже есть аккаунт?", registerLink:"Зарегистрироваться",
+        loginLink:"Войти", wrongLogin:"Проверь почту и пароль.",
+        usedEmail:"Аккаунт с такой почтой уже существует.", emptySchedule:"Расписание пока пустое.",
+        emptyGrades:"Оценок пока нет.", emptyAttendance:"Записей о посещаемости пока нет.",
+        emptyLessons:"Добавь уроки в расписание.", average:"Средний балл",
+        cabinet:"Кабинет", delete:"Удалить", noGrade:"—",
+        attendanceCount:"Записей о посещении", presentCount:"Присутствовал",
+        botHello:"Привет! Напиши вопрос по учёбе. Например: «Как решить квадратное уравнение?»",
+        botHi:"Привет! Чем помочь с учёбой?",
+        botPlan:"Разбей подготовку на небольшие шаги: выбери тему, позанимайся 20–25 минут, сделай перерыв и проверь себя заданиями.",
+        botFractions:"Чтобы сложить дроби с разными знаменателями, найди общий знаменатель, приведи дроби к нему и сложи числители.",
+        botEquation:"Перенеси числа и переменные в разные части уравнения, выполняя одинаковые действия с обеими частями. Затем проверь подстановкой.",
+        botEnglish:"Для запоминания английских слов учи их в коротких фразах и повторяй через интервалы.",
+        botMath:"Напиши пример или тему по математике — помогу разобрать шаг за шагом.",
+        botHistory:"Для повторения истории составь хронологию: дата, событие, причины и последствия.",
+        botFallback:"Я работаю в демонстрационном режиме и отвечаю на несколько типовых вопросов. Для настоящих ответов ИИ нужно подключить сервер.",
+        saved:"Имя профиля сохранено."
+      },
+      en: {
+        appName:"Class Diary", home:"Home", schedule:"Schedule", grades:"Grades",
+        attendance:"Attendance", assistant:"AI Assistant", settings:"Settings",
+        intro:"Your schedule, grades and attendance in one place.", nextLessons:"Upcoming lessons",
+        progress:"My progress", scheduleIntro:"Add lessons, times and classrooms.",
+        gradesIntro:"Add grades and track your average.", attendanceIntro:"Add lesson attendance records.",
+        assistantIntro:"Ask a study question or request a topic explanation.",
+        settingsIntro:"Customize your profile and diary.", day:"Day of week", subject:"Subject",
+        room:"Classroom", grade:"Grade 1–5", note:"Topic or note", add:"Add",
+        addRecord:"Add record", status:"Status", present:"Present", late:"Late", absent:"Absent",
+        studentName:"Student name", email:"Email address", password:"Password",
+        askQuestion:"Type your question...", send:"Send", theme:"Appearance",
+        switchTheme:"Switch theme", themeDark:"Dark theme", themeLight:"Light theme",
+        logout:"Log out", saveName:"Save name", studentNameLabel:"Student name",
+        localNotice:"Account and diary data are stored in this browser and do not sync between devices.",
+        aiNotice:"This demo assistant uses prepared replies. A server is needed for a real AI.",
+        demoAuth:"Demo sign-in: the account is stored in this browser.",
+        login:"Sign in", register:"Register", loginSubtitle:"Sign in to your profile",
+        registerSubtitle:"Create a student profile", loginButton:"Sign in",
+        registerButton:"Register", noAccount:"No account?", hasAccount:"Already have an account?",
+        registerLink:"Register", loginLink:"Sign in", wrongLogin:"Check your email and password.",
+        usedEmail:"An account with this email already exists.", emptySchedule:"No schedule entries yet.",
+        emptyGrades:"No grades yet.", emptyAttendance:"No attendance records yet.",
+        emptyLessons:"Add lessons to your schedule.", average:"Average grade",
+        cabinet:"Room", delete:"Delete", noGrade:"—",
+        attendanceCount:"Attendance records", presentCount:"Present",
+        botHello:"Hello! Ask a study question, for example: “How do I solve a quadratic equation?”",
+        botHi:"Hello! How can I help with your studies?",
+        botPlan:"Break your study plan into small steps: choose a topic, study for 20–25 minutes, take a break, then practice.",
+        botFractions:"To add fractions with different denominators, find a common denominator, convert the fractions, then add the numerators.",
+        botEquation:"Move numbers and variables to opposite sides, doing the same operation to both sides. Then check by substitution.",
+        botEnglish:"Learn English words in short phrases and review them at spaced intervals.",
+        botMath:"Send a math problem or topic and I can help work through it step by step.",
+        botHistory:"For history, make a timeline with dates, events, causes and consequences.",
+        botFallback:"I am a demo assistant with a few prepared replies. A server is needed for real AI answers.",
+        saved:"Profile name saved."
+      },
+      uz: {
+        appName:"Sinf kundaligi", home:"Bosh sahifa", schedule:"Dars jadvali", grades:"Baholar",
+        attendance:"Davomat", assistant:"AI yordamchi", settings:"Sozlamalar",
+        intro:"Dars jadvali, baholar va davomat bir joyda.", nextLessons:"Yaqin darslar",
+        progress:"Mening natijalarim", scheduleIntro:"Dars, vaqt va xonani qo‘shing.",
+        gradesIntro:"Baholarni qo‘shing va o‘rtacha natijani kuzating.",
+        attendanceIntro:"Darsga qatnashish ma’lumotlarini qo‘shing.",
+        assistantIntro:"O‘qish bo‘yicha savol bering yoki mavzuni tushuntirishni so‘rang.",
+        settingsIntro:"Profil va kundalik ko‘rinishini sozlang.", day:"Hafta kuni",
+        subject:"Fan", room:"Xona", grade:"Baho 1–5", note:"Mavzu yoki izoh",
+        add:"Qo‘shish", addRecord:"Yozuv qo‘shish", status:"Holat",
+        present:"Qatnashdi", late:"Kechikdi", absent:"Qatnashmadi",
+        studentName:"O‘quvchi ismi", email:"Elektron pochta", password:"Parol",
+        askQuestion:"Savolingizni yozing...", send:"Yuborish", theme:"Ko‘rinish",
+        switchTheme:"Mavzuni almashtirish", themeDark:"Tungi mavzu", themeLight:"Kunduzgi mavzu",
+        logout:"Chiqish", saveName:"Ismni saqlash", studentNameLabel:"O‘quvchi ismi",
+        localNotice:"Akkaunt va kundalik ma’lumotlari shu brauzerda saqlanadi va qurilmalar orasida sinxronlanmaydi.",
+        aiNotice:"Bu tayyor javobli namoyish yordamchisi. Haqiqiy AI uchun server kerak.",
+        demoAuth:"Namoyish uchun kirish: akkaunt shu brauzerda saqlanadi.",
+        login:"Kirish", register:"Ro‘yxatdan o‘tish", loginSubtitle:"Profilingizga kiring",
+        registerSubtitle:"O‘quvchi profilini yarating", loginButton:"Kirish",
+        registerButton:"Ro‘yxatdan o‘tish", noAccount:"Akkauntingiz yo‘qmi?",
+        hasAccount:"Akkauntingiz bormi?", registerLink:"Ro‘yxatdan o‘tish",
+        loginLink:"Kirish", wrongLogin:"Pochta va parolni tekshiring.",
+        usedEmail:"Bu pochta bilan akkaunt mavjud.", emptySchedule:"Jadval hozircha bo‘sh.",
+        emptyGrades:"Hozircha baholar yo‘q.", emptyAttendance:"Davomat yozuvlari hozircha yo‘q.",
+        emptyLessons:"Jadvalga darslar qo‘shing.", average:"O‘rtacha baho",
+        cabinet:"Xona", delete:"O‘chirish", noGrade:"—",
+        attendanceCount:"Davomat yozuvlari", presentCount:"Qatnashdi",
+        botHello:"Salom! O‘qish bo‘yicha savol yozing. Masalan: “Kvadrat tenglama qanday yechiladi?”",
+        botHi:"Salom! O‘qishda qanday yordam beray?",
+        botPlan:"Tayyorgarlikni kichik bosqichlarga bo‘ling: mavzuni tanlang, 20–25 daqiqa shug‘ullaning, tanaffus qiling va mashq bajaring.",
+        botFractions:"Maxraji har xil kasrlarni qo‘shish uchun umumiy maxrajni toping, kasrlarni keltiring va suratlarni qo‘shing.",
+        botEquation:"Son va o‘zgaruvchilarni tenglamaning ikki tomoniga o‘tkazing. So‘ng javobni tekshiring.",
+        botEnglish:"Inglizcha so‘zlarni qisqa iboralarda o‘rganing va vaqt oralig‘i bilan takrorlang.",
+        botMath:"Matematika misoli yoki mavzusini yuboring — bosqichma-bosqich ko‘rib chiqamiz.",
+        botHistory:"Tarixni takrorlash uchun sana, voqea, sabab va oqibatlardan iborat vaqt jadvalini tuzing.",
+        botFallback:"Men tayyor javobli namoyish rejimida ishlayman. Haqiqiy AI javoblari uchun server kerak.",
+        saved:"Profil ismi saqlandi."
+      }
+    };
+
+    let lang = localStorage.getItem("diary-language") || "ru";
+    let authMode = "login";
+    let currentUser = localStorage.getItem("diary-current-user") || "";
+
+    function t(key) { return words[lang]?.[key] || words.ru[key] || key; }
+
+    function translateStatic() {
+      document.documentElement.lang = lang;
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const value = t(el.dataset.i18n);
+        if (value) el.textContent = value;
+      });
+      document.querySelectorAll("[data-placeholder]").forEach(el => {
+        el.placeholder = t(el.dataset.placeholder);
+      });
+
+      const dayNames = lang === "en"
+        ? ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"]
+        : lang === "uz"
+          ? ["Dushanba","Seshanba","Chorshanba","Payshanba","Juma","Shanba"]
+          : ["Понедельник","Вторник","Среда","Четверг","Пятница","Суббота"];
+
+      document.querySelectorAll("[data-day]").forEach(option => {
+        option.textContent = dayNames[Number(option.dataset.day)];
+      });
+
+      document.querySelectorAll("[data-status]").forEach(option => {
+        option.textContent = t(option.dataset.status);
+      });
+
+      $("logoutButton").textContent = t("logout");
+      $("themeButton").textContent =
+        document.documentElement.dataset.theme === "dark" ? t("themeLight") : t("themeDark");
+
+      renderAuthMode();
+      if (!$("app").hidden) render();
+    }
+
+    function load(key, fallback = []) {
+      try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+      catch { return fallback; }
+    }
+
+    function dataKey(user, key) { return `diary-${user}-${key}`; }
+
+    function loadUserData() {
+      return {
+        schedule: load(dataKey(currentUser, "schedule")),
+        grades: load(dataKey(currentUser, "grades")),
+        attendance: load(dataKey(currentUser, "attendance")),
+        chat: load(dataKey(currentUser, "chat"))
+      };
+    }
+
+    let data = { schedule:[], grades:[], attendance:[], chat:[] };
+    function save(key) {
+      localStorage.setItem(dataKey(currentUser, key), JSON.stringify(data[key]));
+    }
+
+    function safe(text) {
+      return String(text).replace(/[&<>"']/g, char => ({
+        "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+      })[char]);
+    }
+
+    function makeId() {
+      return crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random());
+    }
+
+    function formatDate(value) {
+      const date = new Date(value);
+      date.setMinutes(date.getMinutes() + date.getTimezoneOffset());
+      return date.toLocaleDateString(lang === "en" ? "en-GB" : lang === "uz" ? "uz-UZ" : "ru-RU", {
+        day:"numeric", month:"long", year:"numeric"
+      });
+    }
+
+    function renderAuthMode() {
+      const register = authMode === "register";
+      $("authTitle").textContent = register ? t("register") : t("login");
+      $("authSubtitle").textContent = register ? t("registerSubtitle") : t("loginSubtitle");
+      $("authName").hidden = !register;
+      $("authName").required = register;
+      $("authPassword").autocomplete = register ? "new-password" : "current-password";
+      $("authSubmit").textContent = register ? t("registerButton") : t("loginButton");
+      $("authSwitchText").textContent = register ? t("hasAccount") : t("noAccount");
+      $("authSwitch").textContent = register ? t("loginLink") : t("registerLink");
+    }
+
+    function openApp() {
+      $("authScreen").hidden = true;
+      $("app").hidden = false;
+      const accounts = load("diary-accounts", {});
+      $("userLabel").textContent = accounts[currentUser]?.name || currentUser;
+      $("profileName").value = accounts[currentUser]?.name || "";
+      data = loadUserData();
+      render();
+    }
+
+    $("authSwitch").addEventListener("click", () => {
+      authMode = authMode === "login" ? "register" : "login";
+      $("authError").textContent = "";
+      renderAuthMode();
+    });
+
+    $("authForm").addEventListener("submit", event => {
+      event.preventDefault();
+      const email = $("authEmail").value.trim().toLowerCase();
+      const password = $("authPassword").value;
+      const accounts = load("diary-accounts", {});
+
+      if (authMode === "register") {
+        if (accounts[email]) {
+          $("authError").textContent = t("usedEmail");
+          return;
+        }
+        accounts[email] = { name:$("authName").value.trim(), password };
+        localStorage.setItem("diary-accounts", JSON.stringify(accounts));
+      } else if (!accounts[email] || accounts[email].password !== password) {
+        $("authError").textContent = t("wrongLogin");
+        return;
+      }
+
+      currentUser = email;
+      localStorage.setItem("diary-current-user", currentUser);
+      $("authError").textContent = "";
+      openApp();
+    });
+
+    function logout() {
+      currentUser = "";
+      localStorage.removeItem("diary-current-user");
+      $("app").hidden = true;
+      $("authScreen").hidden = false;
+      $("authForm").reset();
+      authMode = "login";
+      renderAuthMode();
+    }
+
+    $("logoutButton").addEventListener("click", logout);
+
+    function applyTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      localStorage.setItem("diary-theme", theme);
+      $("themeButton").textContent = theme === "dark" ? t("themeLight") : t("themeDark");
+    }
+
+    function toggleTheme() {
+      applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+    }
+
+    applyTheme(localStorage.getItem("diary-theme") || "light");
+    $("themeButton").addEventListener("click", toggleTheme);
+    $("settingsThemeButton").addEventListener("click", toggleTheme);
+
+    $("languageSelect").value = lang;
+    $("languageSelect").addEventListener("change", event => {
+      lang = event.target.value;
+      localStorage.setItem("diary-language", lang);
+      translateStatic();
+    });
+
+    document.querySelectorAll(".nav-button").forEach(button => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll(".nav-button").forEach(item => item.classList.remove("active"));
+        document.querySelectorAll(".page").forEach(item => item.classList.remove("active"));
+        button.classList.add("active");
+        $(button.dataset.page).classList.add("active");
+      });
+    });
+
+    function render() {
+      const sorted = [...data.schedule].sort((a,b) =>
+        Number(a.dayIndex) - Number(b.dayIndex) || a.time.localeCompare(b.time)
+      );
+
+      $("schedule").innerHTML = sorted.length ? sorted.map(item => `
+        <div class="item">
+          <div class="item-main">
+            <div class="item-title">${safe(item.day)} — ${safe(item.time)}</div>
+            <div class="small">${safe(item.subject)}${item.room ? " · " + t("cabinet") + " " + safe(item.room) : ""}</div>
+          </div>
+          <button class="remove" data-delete="schedule:${item.id}">${t("delete")}</button>
+        </div>`).join("") : `<div class="empty">${t("emptySchedule")}</div>`;
+
+      $("nextLessons").innerHTML = sorted.slice(0,5).map(item => `
+        <div class="item"><div class="item-main">
+          <div class="item-title">${safe(item.day)} — ${safe(item.time)}</div>
+          <div class="small">${safe(item.subject)}</div>
+        </div></div>`).join("") || `<div class="empty">${t("emptyLessons")}</div>`;
+
+      const grades = data.grades.map(item => Number(item.value));
+      const average = grades.length
+        ? (grades.reduce((sum,value) => sum + value,0) / grades.length).toFixed(2)
+        : t("noGrade");
+
+      $("average").textContent = `${t("average")}: ${average}`;
+      $("dashboardAverage").textContent = `${t("average")}: ${average}`;
+
+      $("grades").innerHTML = data.grades.length ? [...data.grades].reverse().map(item => `
+        <div class="item"><div class="item-main">
+          <div class="item-title">${safe(item.subject)} — ${safe(item.value)}</div>
+          <div class="small">${item.note ? safe(item.note) + " · " : ""}${formatDate(item.date)}</div>
+        </div>
+        <button class="remove" data-delete="grades:${item.id}">${t("delete")}</button></div>`).join("")
+        : `<div class="empty">${t("emptyGrades")}</div>`;
+
+      const present = data.attendance.filter(item => item.statusKey === "present").length;
+      $("dashboardAttendance").textContent =
+        `${t("attendanceCount")}: ${data.attendance.length}. ${t("presentCount")}: ${present}.`;
+
+      $("attendance").innerHTML = data.attendance.length
+        ? [...data.attendance].sort((a,b) => b.date.localeCompare(a.date)).map(item => `
+          <div class="item"><div class="item-main">
+            <div class="item-title">${safe(item.student)} — ${t(item.statusKey)}</div>
+            <div class="small">${formatDate(item.date)}</div>
+          </div>
+          <button class="remove" data-delete="attendance:${item.id}">${t("delete")}</button></div>`).join("")
+        : `<div class="empty">${t("emptyAttendance")}</div>`;
+
+      renderChat();
+    }
+
+    function setupForm(id, callback) {
+      $(id).addEventListener("submit", event => {
+        event.preventDefault();
+        callback();
+        event.target.reset();
+        render();
+      });
+    }
+
+    setupForm("scheduleForm", () => {
+      const option = $("lessonDay").selectedOptions[0];
+      data.schedule.push({
+        id:makeId(), day:option.textContent, dayIndex:option.dataset.day,
+        time:$("lessonTime").value, subject:$("lessonSubject").value.trim(),
+        room:$("lessonRoom").value.trim()
+      });
+      save("schedule");
+    });
+
+    setupForm("gradeForm", () => {
+      data.grades.push({
+        id:makeId(), subject:$("gradeSubject").value.trim(),
+        value:$("gradeValue").value, note:$("gradeNote").value.trim(),
+        date:new Date().toISOString()
+      });
+      save("grades");
+    });
+
+    setupForm("attendanceForm", () => {
+      const option = $("attendanceStatus").selectedOptions[0];
+      data.attendance.push({
+        id:makeId(), student:$("attendanceStudent").value.trim(),
+        date:$("attendanceDate").value, status:option.textContent,
+        statusKey:option.dataset.status
+      });
+      save("attendance");
+    });
+
+    $("profileForm").addEventListener("submit", event => {
+      event.preventDefault();
+      const accounts = load("diary-accounts", {});
+      if (!accounts[currentUser]) return;
+      accounts[currentUser].name = $("profileName").value.trim();
+      localStorage.setItem("diary-accounts", JSON.stringify(accounts));
+      $("userLabel").textContent = accounts[currentUser].name;
+      alert(t("saved"));
+    });
+
+    document.addEventListener("click", event => {
+      const button = event.target.closest("[data-delete]");
+      if (!button) return;
+      const [key,id] = button.dataset.delete.split(":");
+      data[key] = data[key].filter(item => item.id !== id);
+      save(key);
+      render();
+    });
+
+    function renderChat() {
+      const box = $("chatBox");
+      if (!box) return;
+      const messages = data.chat.length
+        ? data.chat
+        : [{role:"bot",text:t("botHello")}];
+
+      box.innerHTML = messages.map(message =>
+        `<div class="message ${message.role === "user" ? "user" : "bot"}">${safe(message.text)}</div>`
+      ).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function botReply(question) {
+      const q = question.toLowerCase();
+      if (q.includes("привет") || q.includes("salom") || q.includes("hello")) return t("botHi");
+      if (q.includes("план") || q.includes("reja")) return t("botPlan");
+      if (q.includes("дроб") || q.includes("kasr")) return t("botFractions");
+      if (q.includes("уравнен") || q.includes("tenglama")) return t("botEquation");
+      if (q.includes("англ") || q.includes("english") || q.includes("ingliz")) return t("botEnglish");
+      if (q.includes("матем") || q.includes("math") || q.includes("matem")) return t("botMath");
+      if (q.includes("истор") || q.includes("history") || q.includes("tarix")) return t("botHistory");
+      return t("botFallback");
+    }
+
+    $("chatForm").addEventListener("submit", event => {
+      event.preventDefault();
+      const question = $("chatInput").value.trim();
+      if (!question) return;
+      data.chat.push({role:"user",text:question});
+      data.chat.push({role:"bot",text:botReply(question)});
+      save("chat");
+      $("chatInput").value = "";
+      renderChat();
+    });
+
+    translateStatic();
+    if (currentUser) openApp();
+    else renderAuthMode();
+  </script>
+</body>
+</html>
